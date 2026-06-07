@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TaskFlow — MERN Todo App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Cabinet+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f5f2eb;
+      --paper:     #faf8f3;
+      --ink:       #1a1814;
+      --ink2:      #6b6760;
+      --line:      #e0dbd0;
+      --accent:    #d4522a;
+      --accent-lt: #f0e8e3;
+      --done:      #4a7c59;
+      --done-lt:   #e3ede7;
+      --shadow:    4px 4px 0px #1a1814;
+      --shadow-sm: 2px 2px 0px #1a1814;
+      --font-h:    'Clash Display', sans-serif;
+      --font-b:    'Cabinet Grotesk', sans-serif;
+      --radius:    6px;
+    }
+
+    body {
+      background: var(--bg);
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 27px,
+          rgba(180,170,155,0.18) 27px,
+          rgba(180,170,155,0.18) 28px
+        );
+      font-family: var(--font-b);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* ── LAYOUT ── */
+    .wrapper {
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      margin-bottom: 2.5rem;
+      animation: slideDown 0.5s ease both;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.3rem;
+    }
+
+    .logo {
+      font-family: var(--font-h);
+      font-size: 2.8rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1;
+      letter-spacing: -1.5px;
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .date-badge {
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 0.35rem 0.7rem;
+      border-radius: 3px;
+      letter-spacing: 0.5px;
+      margin-top: 0.4rem;
+    }
+
+    .tagline {
+      font-size: 0.88rem;
+      color: var(--ink2);
+      letter-spacing: 0.2px;
+    }
+
+    /* ── STATUS PILL ── */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.8rem;
+      font-size: 0.75rem;
+      color: var(--ink2);
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+      transition: background 0.3s;
+    }
+    .dot.connected  { background: var(--done); animation: blink 2s infinite; }
+    .dot.demo       { background: #e8a020; }
+    .dot.error      { background: var(--accent); }
+
+    @keyframes blink {
+      0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
+
+    /* ── ADD FORM ── */
+    .form-wrap {
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+      margin-bottom: 1.8rem;
+      animation: slideDown 0.5s 0.1s ease both;
+    }
+
+    .form-label {
+      font-family: var(--font-h);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--ink2);
+      margin-bottom: 0.7rem;
+      display: block;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.7rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 0.75rem 1rem;
+      font-family: var(--font-b);
+      font-size: 0.95rem;
+      color: var(--ink);
+      outline: none;
+      transition: box-shadow 0.15s;
+    }
+
+    input[type="text"]:focus {
+      box-shadow: var(--shadow-sm);
+    }
+
+    input[type="text"]::placeholder { color: var(--ink2); opacity: 0.6; }
+
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 0.75rem 1.4rem;
+      font-family: var(--font-h);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-add:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .btn-add:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── FILTERS ── */
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+      animation: slideDown 0.5s 0.2s ease both;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: 1.5px solid var(--line);
+      border-radius: 3px;
+      padding: 0.35rem 0.85rem;
+      font-family: var(--font-b);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .filter-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--bg);
+    }
+
+    .count-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 2px;
+      padding: 0 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* ── TASK LIST ── */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      animation: slideDown 0.5s 0.25s ease both;
+    }
+
+    /* ── TASK ITEM ── */
+    .task-item {
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s;
+      animation: popIn 0.25s ease both;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .task-item:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--shadow);
+    }
+
+    .task-item.done {
+      background: var(--done-lt);
+      border-color: var(--done);
+      box-shadow: 2px 2px 0 var(--done);
+    }
+
+    /* Checkbox */
+    .check-btn {
+      width: 22px; height: 22px;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      background: var(--bg);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: #fff;
+      transition: all 0.15s;
+    }
+
+    .task-item.done .check-btn {
+      background: var(--done);
+      border-color: var(--done);
+    }
+
+    .check-btn:hover { transform: scale(1.1); }
+
+    /* Text */
+    .task-text {
+      flex: 1;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--done);
+    }
+
+    /* Meta */
+    .task-meta {
+      font-size: 0.68rem;
+      color: var(--ink2);
+      opacity: 0.6;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Delete */
+    .del-btn {
+      background: transparent;
+      border: 1.5px solid transparent;
+      color: var(--ink2);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+      transition: all 0.15s;
+      opacity: 0.4;
+      flex-shrink: 0;
+    }
+
+    .task-item:hover .del-btn { opacity: 1; }
+    .del-btn:hover { background: var(--accent-lt); color: var(--accent); border-color: var(--accent); }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      border: 2px dashed var(--line);
+      border-radius: var(--radius);
+      color: var(--ink2);
+    }
+
+    .empty-icon { font-size: 2.2rem; margin-bottom: 0.5rem; }
+    .empty-title { font-family: var(--font-h); font-size: 1.1rem; color: var(--ink); margin-bottom: 0.3rem; }
+    .empty-sub { font-size: 0.82rem; }
+
+    /* ── LOADING ── */
+    .loading {
+      text-align: center;
+      padding: 2.5rem;
+      color: var(--ink2);
+    }
+
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid var(--line);
+      border-top-color: var(--ink);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 0.8rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ERROR BAR ── */
+    .error-bar {
+      background: var(--accent-lt);
+      border: 1.5px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 0.7rem 1rem;
+      font-size: 0.82rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-wrap {
+      margin-bottom: 1.2rem;
+      animation: slideDown 0.5s 0.15s ease both;
+    }
+
+    .progress-bar-bg {
+      height: 5px;
+      background: var(--line);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--done);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-text {
+      font-size: 0.75rem;
+      color: var(--ink2);
+      margin-top: 0.35rem;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── DEMO BANNER ── */
+    .demo-banner {
+      background: #fef3cd;
+      border: 1.5px solid #e8a020;
+      border-radius: var(--radius);
+      padding: 0.7rem 1rem;
+      font-size: 0.8rem;
+      color: #7a5a00;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .demo-banner strong { display: block; margin-bottom: 0.2rem; }
+
+    /* ── FOOTER ── */
+    .footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--ink2);
+      opacity: 0.6;
+    }
+
+    @media (max-width: 480px) {
+      .logo { font-size: 2rem; }
+      .input-row { flex-direction: column; }
+      .btn-add { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <h1 class="logo">Task<span>Flow</span></h1>
+      <div class="date-badge" id="date-badge"></div>
+    </div>
+    <p class="tagline">MERN Stack Internship — Task 2 &nbsp;·&nbsp; Express + MongoDB Atlas</p>
+    <div class="status-row">
+      <div class="dot" id="status-dot"></div>
+      <span id="status-text">Connecting to backend...</span>
+    </div>
+  </div>
+
+  <!-- DEMO BANNER -->
+  <div class="demo-banner" id="demo-banner">
+    <strong>⚠️ Demo Mode — Backend not connected</strong>
+    Backend server nahi mila. Tasks sirf browser mein save ho rahe hain.
+    <code>npm run dev</code> se server start karo aur page refresh karo.
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-bar" id="error-bar"></div>
+
+  <!-- ADD FORM -->
+  <div class="form-wrap">
+    <span class="form-label">New Task</span>
+    <div class="input-row">
+      <input
+        type="text"
+        id="task-input"
+        placeholder="Type your task here..."
+        maxlength="200"
+        autocomplete="off"
+      />
+      <button class="btn-add" id="add-btn" onclick="addTask()">Add Task</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap" id="progress-wrap" style="display:none">
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-text" id="progress-text"></div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">
+      All <span class="count-badge" id="cnt-all">0</span>
+    </button>
+    <button class="filter-btn" data-filter="active" onclick="setFilter('active', this)">
+      Active <span class="count-badge" id="cnt-active">0</span>
+    </button>
+    <button class="filter-btn" data-filter="done" onclick="setFilter('done', this)">
+      Done <span class="count-badge" id="cnt-done">0</span>
+    </button>
+  </div>
+
+  <!-- TASK LIST -->
+  <div class="task-list" id="task-list">
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>Fetching tasks from API...</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    TaskFlow · Built with React + Express + MongoDB Atlas
+  </div>
+
+</div>
+
+<script>
+  // ─────────────────────────────────────────────
+  //  CONFIG
+  //  Apna backend URL yahan set karo.
+  //  Local development ke liye: http://localhost:5000
+  // ─────────────────────────────────────────────
+  const BASE_URL = "http://localhost:5000";
+
+  let tasks      = [];
+  let filter     = "all";
+  let usingDemo  = false;
+
+  // ─── DATE BADGE ───────────────────────────────
+  const now = new Date();
+  document.getElementById("date-badge").textContent =
+    now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+  // ─── STATUS HELPERS ───────────────────────────
+  function setStatus(text, mode) {
+    // mode: 'connected' | 'demo' | 'error' | 'loading'
+    document.getElementById("status-text").textContent = text;
+    const dot = document.getElementById("status-dot");
+    dot.className = "dot " + (mode || "");
+  }
+
+  // ─── ERROR BAR ────────────────────────────────
+  function showError(msg) {
+    const bar = document.getElementById("error-bar");
+    bar.textContent = "⚠ " + msg;
+    bar.style.display = "block";
+    setTimeout(() => bar.style.display = "none", 4000);
+  }
+
+  // ─── FETCH ALL TASKS ──────────────────────────
+  //  GET /tasks
+  async function fetchTasks() {
+    try {
+      const res = await fetch(`${BASE_URL}/tasks`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      tasks = await res.json();
+      usingDemo = false;
+      setStatus("Backend connected ✓", "connected");
+      document.getElementById("demo-banner").style.display = "none";
+    } catch (e) {
+      // Backend nahi mila — demo mode
+      if (!usingDemo) {
+        tasks = [
+          { _id: "d1", text: "Setup MongoDB Atlas account", completed: true,  createdAt: new Date().toISOString() },
+          { _id: "d2", text: "Create Express server with routes", completed: true,  createdAt: new Date().toISOString() },
+          { _id: "d3", text: "Build React frontend", completed: false, createdAt: new Date().toISOString() },
+          { _id: "d4", text: "Connect frontend with backend API", completed: false, createdAt: new Date().toISOString() },
+        ];
+        usingDemo = true;
+      }
+      setStatus("Demo Mode — no backend", "demo");
+      document.getElementById("demo-banner").style.display = "block";
+    }
+    render();
+  }
+
+  // ─── ADD TASK ─────────────────────────────────
+  //  POST /add  →  { text: "..." }
+  async function addTask() {
+    const input = document.getElementById("task-input");
+    const text  = input.value.trim();
+    if (!text) { showError("Task khali nahi ho sakta!"); input.focus(); return; }
+
+    const btn = document.getElementById("add-btn");
+    btn.disabled = true;
+    btn.textContent = "Adding...";
+
+    if (usingDemo) {
+      tasks.unshift({ _id: "d" + Date.now(), text, completed: false, createdAt: new Date().toISOString() });
+      input.value = "";
+      render();
+      btn.disabled = false;
+      btn.textContent = "Add Task";
+      return;
+    }
+
+    try {
+      const res = await fetch(`${BASE_URL}/add`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      input.value = "";
+      await fetchTasks();            // Refresh from DB
+    } catch (e) {
+      showError("Task add nahi ho saka: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Add Task";
+      input.focus();
+    }
+  }
+
+  // ─── TOGGLE COMPLETE ──────────────────────────
+  //  PATCH /tasks/:id/toggle
+  async function toggleTask(id) {
+    if (usingDemo) {
+      const t = tasks.find(t => t._id === id);
+      if (t) t.completed = !t.completed;
+      render(); return;
+    }
+    try {
+      const res = await fetch(`${BASE_URL}/tasks/${id}/toggle`, { method: "PATCH" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await fetchTasks();
+    } catch (e) {
+      showError("Toggle nahi ho saka: " + e.message);
+    }
+  }
+
+  // ─── DELETE TASK ──────────────────────────────
+  //  DELETE /tasks/:id
+  async function deleteTask(id) {
+    if (usingDemo) {
+      tasks = tasks.filter(t => t._id !== id);
+      render(); return;
+    }
+    try {
+      const res = await fetch(`${BASE_URL}/tasks/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await fetchTasks();
+    } catch (e) {
+      showError("Delete nahi ho saka: " + e.message);
+    }
+  }
+
+  // ─── FILTER ───────────────────────────────────
+  function setFilter(f, btn) {
+    filter = f;
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    render();
+  }
+
+  // ─── RENDER ───────────────────────────────────
+  function render() {
+    const total    = tasks.length;
+    const doneCount   = tasks.filter(t => t.completed).length;
+    const activeCount = total - doneCount;
+
+    // Update badges
+    document.getElementById("cnt-all").textContent    = total;
+    document.getElementById("cnt-active").textContent = activeCount;
+    document.getElementById("cnt-done").textContent   = doneCount;
+
+    // Progress bar
+    const pw = document.getElementById("progress-wrap");
+    if (total > 0) {
+      pw.style.display = "block";
+      const pct = Math.round((doneCount / total) * 100);
+      document.getElementById("progress-fill").style.width = pct + "%";
+      document.getElementById("progress-text").textContent =
+        `${doneCount} of ${total} tasks completed (${pct}%)`;
+    } else {
+      pw.style.display = "none";
+    }
+
+    // Filter
+    const visible = tasks.filter(t => {
+      if (filter === "active") return !t.completed;
+      if (filter === "done")   return t.completed;
+      return true;
+    });
+
+    const list = document.getElementById("task-list");
+
+    if (!visible.length) {
+      list.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">${filter === "done" ? "🎉" : "📋"}</div>
+          <div class="empty-title">${
+            filter === "done"   ? "Koi completed task nahi" :
+            filter === "active" ? "Sab tasks done hain!" :
+            "Koi task nahi mila"
+          }</div>
+          <div class="empty-sub">${
+            filter === "all" ? "Upar input mein apna pehla task add karo." : ""
+          }</div>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = visible.map(task => TaskItem(task)).join("");
+  }
+
+  // ─── TASK ITEM COMPONENT ──────────────────────
+  function TaskItem({ _id, text, completed, createdAt }) {
+    const timeStr = createdAt
+      ? new Date(createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+      : "";
+
+    return `
+      <div class="task-item ${completed ? "done" : ""}" id="task-${_id}">
+        <button class="check-btn" onclick="toggleTask('${_id}')" title="Toggle complete">
+          ${completed ? "✓" : ""}
+        </button>
+        <span class="task-text">${escHtml(text)}</span>
+        ${timeStr ? `<span class="task-meta">${timeStr}</span>` : ""}
+        <button class="del-btn" onclick="deleteTask('${_id}')" title="Delete task">✕</button>
+      </div>
+    `;
+  }
+
+  // Prevent XSS
+  function escHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[c]);
+  }
+
+  // ─── ENTER KEY ────────────────────────────────
+  document.getElementById("task-input").addEventListener("keydown", e => {
+    if (e.key === "Enter") addTask();
+  });
+
+  // ─── INIT ─────────────────────────────────────
+  fetchTasks();
+</script>
+</body>
+</html>
